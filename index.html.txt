@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IngLens – Smart Ingredient Interpreter</title>
+
+<style>
+body {
+    margin: 0;
+    background: #f4f8f5;
+    font-family: "Inter", system-ui, sans-serif;
+    color: #1f3b2c;
+}
+
+/* SCREENS */
+.screen { display: none; padding: 25px; }
+.active { display: block; }
+
+/* BOOT SCAN */
+.scanOverlay {
+    position: fixed;
+    inset: 0;
+    background: #f4f8f5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+}
+.scanCircle {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    border: 8px solid #cdeee2;
+    border-top: 8px solid #138f68;
+    animation: spin 1s linear infinite;
+}
+.scanText {
+    margin-top: 16px;
+    font-size: 15px;
+    color: #4f735d;
+}
+@keyframes spin { 100% { transform: rotate(360deg); } }
+
+/* HOME */
+.home { text-align: center; }
+
+
+/* FINAL LOGO – CLEAN WORDMARK */
+.appHeader {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.logoText {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #1f3b2c;
+}
+
+.logoText span {
+    color: #138f68; /* accent */
+}
+
+.logoUnderline {
+    width: 48px;
+    height: 4px;
+    background: linear-gradient(90deg, #22c55e, #16a34a);
+    border-radius: 999px;
+    margin: 8px auto 6px;
+}
+
+.appSubtitle {
+    font-size: 15px;
+    color: #4f735d;
+    font-weight: 500;
+}
+
+/* APP HEADER */
+.appHeader {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.appTitle {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    margin-top: 10px;
+    margin-bottom: 4px;
+    color: #1f3b2c;
+}
+
+.appSubtitle {
+    font-size: 15px;
+    color: #4f735d;
+    font-weight: 500;
+}
+
+
+
+
+/* PHONE SCAN ANIMATION */
+.phoneScan {
+    width: 180px;
+    height: 320px;
+    border-radius: 28px;
+    border: 4px solid #9edbc7;
+    margin: 0 auto 20px;
+    position: relative;
+    background: #ecfdf5;
+}
+
+.phoneScan::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 6px;
+    background: #9edbc7;
+    border-radius: 10px;
+}
+
+.scanLine {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, transparent, #16a34a, transparent);
+    animation: scanMove 2s infinite;
+}
+
+@keyframes scanMove {
+    0% { top: 0; opacity: 0; }
+    20% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+}
+
+.scanHint {
+    font-size: 14px;
+    color: #4f735d;
+    margin-bottom: 25px;
+}
+
+.scanBtn {
+    padding: 14px 28px;
+    border: none;
+    background: #138f68;
+    color: white;
+    font-size: 16px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+input[type=file] { display:none; }
+
+/* RESULT */
+.backBtn {
+    background:none;
+    border:none;
+    font-size:18px;
+    margin-bottom:10px;
+}
+
+.productImg {
+    width: 200px;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 20px;
+    margin: 10px auto;
+    display: block;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+}
+
+.card {
+    background: white;
+    padding: 18px;
+    margin: 18px auto;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+}
+
+.scoreCircle {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 7px solid #138f68;
+    margin: 12px auto;
+    line-height: 120px;
+    font-size: 34px;
+    font-weight: 700;
+    color: #138f68;
+    text-align: center;
+}
+
+.ingCard {
+    padding: 14px;
+    border-radius: 16px;
+    margin: 10px 0;
+}
+.safe { background:#ecfdf5; border-left:6px solid #16a34a; }
+.medium { background:#fef9c3; border-left:6px solid #eab308; }
+.unsafe { background:#fee2e2; border-left:6px solid #ef4444; }
+
+.chip {
+    float:right;
+    font-size:12px;
+    padding:3px 10px;
+    border-radius:999px;
+}
+.chip.safe { background:#bbf7d0; }
+.chip.medium { background:#fde68a; }
+.chip.unsafe { background:#fecaca; }
+</style>
+</head>
+
+<body>
+
+<!-- BOOT SCAN -->
+<div id="bootScan" class="scanOverlay">
+    <div class="scanCircle"></div>
+    <div class="scanText">Initializing ingredient scan…</div>
+</div>
+
+<!-- HOME -->
+<div id="home" class="screen">
+    <div class="home">
+
+      <div class="appHeader">
+    <div class="logoText">
+        Item<span>Scan</span>
+    </div>
+    <div class="logoUnderline"></div>
+    <div class="appSubtitle">
+        Smart Ingredient Interpreter
+    </div>
+</div>
+
+
+        <!-- PHONE SCAN -->
+        <div class="phoneScan" onclick="openCamera()" style="cursor:pointer;">
+            <div class="scanLine"></div>
+        </div>
+
+        <div class="scanHint">
+            Hold your phone steady and scan the product label
+        </div>
+
+        <button class="scanBtn" onclick="openCamera()">Scan Product</button>
+        <input type="file" id="imgInput" accept="image/*" capture="environment">
+    </div>
+</div>
+
+<!-- SELECT -->
+<div id="select" class="screen">
+    <h3>Select Detected Product</h3><br>
+    <button class="scanBtn" onclick="showResult('maaza')">Maaza</button><br><br>
+    <button class="scanBtn" onclick="showResult('babywash')">Johnson’s Baby Wash</button><br><br>
+    <button class="scanBtn" onclick="showResult('gems')">Cadbury Gems</button><br><br>
+    <button class="scanBtn" onclick="showResult('noodles')">Instant Noodles</button>
+</div>
+
+<!-- RESULT -->
+<div id="result" class="screen">
+    <button class="backBtn" onclick="goHome()">←</button>
+
+    <img id="prodImg" class="productImg">
+
+    <h2 id="pname"></h2>
+    <p id="pcat"></p>
+
+    <div class="card">
+        <div class="scoreCircle" id="score"></div>
+        <p id="scoreLabel"></p>
+        <p id="scoreMsg"></p>
+    </div>
+
+    <div class="card">
+        <h3>Calories & Nutrition</h3>
+        <p id="nutritionText"></p>
+    </div>
+
+    <h3>Ingredients Breakdown</h3>
+    <div id="ings"></div>
+</div>
+
+<script>
+/* PRODUCT DATABASE – UNCHANGED */
+const products = {
+  noodles:{img:"noodles.jpeg",category:"Food Product",name:"Instant Noodles (Masala)",score:52,rating:"Moderate Risk",message:"Contains flavour enhancers, acidity regulators and processed thickeners.",nutrition:"345 kcal per serving | Sodium high",ingredients:[["Wheat Flour","Main base ingredient.","safe"],["Palm Oil","Processed fat.","medium"],["Thickener 508","Heavily processed.","medium"],["Humectant 451","Kidney burden.","unsafe"],["Flavour Enhancer 635","Allergic reactions.","unsafe"],["Colour 150d","Carcinogenic risk.","unsafe"]]},
+  gems:{img:"gems.jpeg",category:"Candy / Confectionery",name:"Cadbury Gems",score:28,rating:"High Risk",message:"Contains multiple artificial food colours.",nutrition:"410 kcal / 100 g | Sugar very high",ingredients:[["Sugar","Excess sugar.","unsafe"],["Hydrogenated Fat","Heart risk.","unsafe"],["Colour 102","Hyperactivity.","unsafe"],["Colour 110","Restricted.","unsafe"],["Colour 122","Suspected carcinogen.","unsafe"],["Artificial Flavour","No nutrition.","medium"]]},
+  babywash:{img:"babywash.jpeg",category:"Baby Care",name:"Johnson’s Baby Wash",score:72,rating:"Mostly Safe with Concerns",message:"Contains fragrance and phenoxyethanol.",nutrition:"Not applicable (topical)",ingredients:[["Water","Safe base.","safe"],["Cocamidopropyl Betaine","Skin irritation.","medium"],["PEG Compounds","Possible impurities.","medium"],["Phenoxyethanol","Preservative.","medium"],["Fragrance","Allergy risk.","unsafe"],["Citric Acid","pH adjust.","medium"]]},
+  maaza:{img:"maaza.jpeg",category:"Beverage",name:"Maaza Mango Drink",score:47,rating:"Moderate to High Risk",message:"Very high sugar, artificial colour.",nutrition:"60 kcal / 100 ml | Sugar 13.5 g",ingredients:[["Sugar","Diabetes risk.","unsafe"],["Mango Pulp","Low proportion.","safe"],["Colour 110","Hyperactivity.","unsafe"],["Citric Acid","Processed.","safe"],["Acidity Regulator 331","Processed.","medium"],["Stabilizer 466","Ultra-processed.","medium"]]}
+};
+
+window.onload=()=>setTimeout(()=>{document.getElementById("bootScan").style.display="none";show("home");},2000);
+function openCamera(){document.getElementById("imgInput").click();}
+document.getElementById("imgInput").onchange=()=>show("select");
+
+function showResult(k){
+  const p=products[k];
+  prodImg.src=p.img;
+  pname.innerText=p.name;
+  pcat.innerText=p.category;
+  score.innerText=p.score;
+  scoreLabel.innerText=`Safety Rating: ${p.score}/100 – ${p.rating}`;
+  scoreMsg.innerText=p.message;
+  nutritionText.innerText=p.nutrition;
+  ings.innerHTML="";
+  p.ingredients.forEach(i=>ings.innerHTML+=`
+    <div class="ingCard ${i[2]}">
+      <strong>${i[0]}</strong>
+      <span class="chip ${i[2]}">${i[2].toUpperCase()}</span>
+      <p>${i[1]}</p>
+    </div>`);
+  show("result");
+}
+function goHome(){show("home");}
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");}
+</script>
+
+</body>
+</html>
